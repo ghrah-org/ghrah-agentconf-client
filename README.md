@@ -39,3 +39,11 @@ node web/tests/check-installed.mts "$OLD" "$WEB_ONLY" "$SERVICE" "$COMBINED"
 ```
 
 [浏览器检查](web/tests/check-installed.mts)核对十个成员的归档摘要，在临时用户目录写入虚构的提供商、端点和 MCP 服务。它通过新设置页保存修改，最后回到旧版核对标识和修订。程序只输出组合信息及匿名记录标识，不使用真实模型服务。
+
+## 许可与署名
+
+本仓项目源码采用 [Apache-2.0](LICENSE)。[REUSE.toml](REUSE.toml) 沿用原仓的版权声明，文件头和相邻 `.license` 文件中的明确标注优先。外部依赖和随附材料各自保留上游许可。
+
+迁仓时的 Git 作者署名包括 chenxya（另有同邮箱署名 ChenXYA）、AndrewY。完整贡献记录见 `git log`。此处按历史记录致谢，版权归各自权利人所有。
+
+仓内的 [Observer 宿主类型归档](web/src/vendor/ghrah-observer-web-0.2.0.tgz)和[发布客户端 wheel](vendor/ghrah_observer_client-0.1.0-py3-none-any.whl)保留上游 Apache-2.0 许可，版本和摘要见[输入清单](tools/inputs.json)。

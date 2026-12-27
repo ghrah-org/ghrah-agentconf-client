@@ -6,3 +6,8 @@
 - `services/agentconf-client.toml` 管理服务和浏览器路由。`web/src/` 使用严格 TypeScript。Observer 宿主提供 Vue，发布客户端与宿主类型的原始归档按 `tools/inputs.json` 核验。更新归档时同步调整依赖锁和配方。
 - Python 用 uv 和 3.15，Web 用 Node 26 和 pnpm 12。公开 Python 函数提供类型标注和中文说明，生产文件不超过 600 行，测试文件不超过 800 行。提交使用 Conventional Commits 和中文说明。
 - 依照 [README](README.md) 运行两份配方、安装后测试与浏览器验收。仅增加内容变化的包的修订。升级对照需要原始成员、组合声明和平台依赖锁。
+
+## 版权与 SPDX
+
+- 按 [README](README.md#许可与署名) 保留原署名。新增源码优先在文件头写明真实的 `SPDX-FileCopyrightText` 和 `SPDX-License-Identifier`。不能写注释时用相邻的 `.license` 文件或 [REUSE.toml](REUSE.toml) 中的明确路径。不要从 Git 作者名推定版权归属。
+- 引入或更新外部材料时核对出处、版本、许可、版权和适用的 NOTICE。保留上游声明，避免套用项目默认署名。同步核对包清单及 [LICENSE](LICENSE) 与 [标准许可副本](LICENSES/Apache-2.0.txt)，在仓库根运行 `reuse lint`。
