@@ -29,6 +29,7 @@ from ghrah_kernel.provider import ProviderFault, ProviderResult
 from pydantic import ValidationError
 
 from .config_requests import changed_fields, page, read_revision, read_text
+from .discovery import Discovery
 from .mcp_config import MCP_ACTIONS, McpConfig, mcp_provider_fields
 from .views import (
     endpoint_name_view,
@@ -49,6 +50,7 @@ BROWSER_ACTIONS = (
     "provider_update",
     "provider_delete",
     "provider_references",
+    "provider_discover",
     "endpoint_list",
     "endpoint_get",
     "endpoint_create",
@@ -160,6 +162,8 @@ class ModelConfig:
             raise ProviderFault(
                 "STORAGE_UNAVAILABLE", "Agentconf 配置库不可用", effect=effect
             ) from None
+        if isinstance(result, Discovery):
+            result = result.fetch()
         if isinstance(result, ProviderResult):
             return result
         return ProviderResult(result, "EFFECT_OCCURRED" if may_write else "NO_EFFECT")
@@ -236,6 +240,32 @@ class ModelConfig:
             lambda item: item.id,
             lambda item: endpoint_name_view(item.name, item.id),
         )
+
+    def provider_discover(
+        self,
+        client: AgentsConfig,
+        *,
+        api_format: str,
+        id: str | None = None,
+        expected_revision: int | None = None,
+        base_url: str | None = None,
+        api_key: str | None = None,
+    ) -> Discovery:
+        """草稿用显式地址与新密钥，已有连接按修订取快照。禁止将旧密钥转送新地址。"""
+        if id is not None:
+            if base_url is not None:
+                raise ValueError("不能覆盖已保存的地址")
+            row = client.get_provider_by_id(read_text(id))
+            if row.revision != read_revision(expected_revision):
+                raise RevisionConflictError("配置修订已变化")
+            base_url = row.base_url.get_secret_value()
+            if api_key is None and row.api_key:
+                api_key = row.api_key.get_secret_value()
+        elif expected_revision is not None:
+            raise ValueError("缺少供应商")
+        if api_key is not None and (not isinstance(api_key, str) or contains_mask(api_key)):
+            raise ValueError("无效密钥")
+        return Discovery(read_text(base_url), api_key or "", read_text(api_format))
 
     def endpoint_list(
         self,
@@ -378,8 +408,11 @@ class ModelConfig:
         cursor: str | None = None,
         model_type: str | None = None,
         query: str = "",
+        hints: bool = False,
     ) -> dict:
         """按类型和关键字查询本地能力档案。"""
+        if type(hints) is not bool:
+            raise ValueError("档案摘要选项无效")
         needle = read_text(query, empty=True).casefold()
         rows = client.catalog_list(
             model_type=read_text(model_type) if model_type is not None else None
@@ -393,7 +426,7 @@ class ModelConfig:
             matches,
             cursor,
             lambda item: item.model_key,
-            lambda item: profile_view(item, summary=True),
+            lambda item: profile_view(item, summary=True, hints=hints),
         )
 
     def capability_get(self, client: AgentsConfig, *, model_key: str) -> dict:

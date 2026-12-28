@@ -138,7 +138,7 @@ def resolved_view(resolved: ResolvedModelEndpoint) -> dict:
     }
 
 
-def profile_view(profile: CapabilityProfile, *, summary: bool = False) -> dict:
+def profile_view(profile: CapabilityProfile, *, summary: bool = False, hints: bool = False) -> dict:
     """仅显示本地档案声明，未知能力保持未声明。"""
     info = {
         "model_key": profile.model_key,
@@ -148,4 +148,10 @@ def profile_view(profile: CapabilityProfile, *, summary: bool = False) -> dict:
     }
     if not summary:
         info["capabilities"] = profile.declaration()
+    elif hints:
+        info["capabilities"] = {
+            key: getattr(profile, key)
+            for key in ("max_context_length", "supports_reasoning", "supports_vision", "supports_function_calling")
+            if getattr(profile, key) is not None
+        }
     return info

@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "providers": [
+    {
+      "id": "alibaba",
+      "name": "阿里云百炼",
+      "sortKey": "alibaba",
+      "icon": "bailian",
+      "providerType": "alibaba",
+      "defaultEntryId": "api-cn",
+      "entries": [
+        {
+          "id": "api-cn",
+          "label": "商业 API",
+          "site": "中国大陆（北京）",
+          "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+          "apiFormat": "openai.chat_completions"
+        },
+        {
+          "id": "api-sg",
+          "label": "商业 API",
+          "site": "国际站（新加坡）",
+          "baseUrl": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+          "apiFormat": "openai.chat_completions"
+        },
+        {
+          "id": "api-us",
+          "label": "商业 API",
+          "site": "美国（弗吉尼亚）",
+          "baseUrl": "https://dashscope-us.aliyuncs.com/compatible-mode/v1",
+          "apiFormat": "openai.chat_completions"
+        },
+        {
+          "id": "coding-plan",
+          "label": "Coding Plan",
+          "baseUrl": "https://coding.dashscope.aliyuncs.com/v1",
+          "apiFormat": "openai.chat_completions",
+          "note": "需使用 Coding Plan 专属密钥。仅限交互式工具，不可用于后端服务。"
+        },
+        {
+          "id": "token-plan",
+          "label": "Token Plan",
+          "baseUrl": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+          "apiFormat": "openai.chat_completions",
+          "note": "需使用个人版专属密钥。仅限交互式工具，不可用于后端服务。"
+        },
+        {
+          "id": "token-plan-team",
+          "label": "团队版 Token Plan",
+          "baseUrl": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+          "apiFormat": "openai.chat_completions",
+          "note": "需使用团队版专属密钥。仅限交互式工具，不可用于后端服务。"
+        }
+      ]
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "sortKey": "anthropic",
+      "providerType": "anthropic",
+      "defaultEntryId": "api",
+      "entries": [
+        {
+          "id": "api",
+          "label": "商业 API",
+          "baseUrl": "https://api.anthropic.com",
+          "apiFormat": "anthropic.messages"
+        }
+      ]
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "sortKey": "deepseek",
+      "providerType": "deepseek",
+      "defaultEntryId": "openai",
+      "entries": [
+        {
+          "id": "openai",
+          "label": "商业 API · OpenAI 兼容",
+          "baseUrl": "https://api.deepseek.com",
+          "apiFormat": "openai.chat_completions"
+        },
+        {
+          "id": "anthropic",
+          "label": "商业 API · Anthropic 兼容",
+          "baseUrl": "https://api.deepseek.com/anthropic",
+          "apiFormat": "anthropic.messages"
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "name": "Google Gemini",
+      "sortKey": "google",
+      "icon": "gemini",
+      "providerType": "google",
+      "defaultEntryId": "gemini",
+      "entries": [
+        {
+          "id": "gemini",
+          "label": "Gemini API",
+          "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+          "apiFormat": "google.generate_content",
+          "note": "如需在九夏项目 Agent 中使用 Gemini，请选择「OpenAI 兼容」入口。"
+        },
+        {
+          "id": "openai",
+          "label": "OpenAI 兼容",
+          "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai/",
+          "apiFormat": "openai.chat_completions"
+        }
+      ]
+    },
+    {
+      "id": "moonshotai",
+      "name": "月之暗面 Kimi",
+      "sortKey": "moonshot",
+      "icon": "kimi",
+      "providerType": "moonshotai",
+      "defaultEntryId": "api-cn",
+      "entries": [
+        {
+          "id": "api-cn",
+          "label": "商业 API",
+          "site": "中国大陆",
+          "baseUrl": "https://api.moonshot.cn/v1",
+          "apiFormat": "openai.chat_completions"
+        },
+        {
+          "id": "api-intl",
+          "label": "商业 API",
+          "site": "国际站",
+          "baseUrl": "https://api.moonshot.ai/v1",
+          "apiFormat": "openai.chat_completions"
+        },
+        {
+          "id": "kimi-code-cn",
+          "label": "Kimi Code",
+          "site": "中国大陆",
+          "baseUrl": "https://api.kimi.com/coding/v1",
+          "apiFormat": "openai.chat_completions",
+          "note": "使用 Kimi Code 会员密钥，与开放平台密钥分开。"
+        },
+        {
+          "id": "kimi-code-intl",
+          "label": "Kimi Code",
+          "site": "国际站",
+          "baseUrl": "https://api.kimi.ai/coding/v1",
+          "apiFormat": "openai.chat_completions",
+          "note": "使用 Kimi Code 会员密钥，与开放平台密钥分开。"
+        }
+      ]
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "sortKey": "openai",
+      "providerType": "openai",
+      "defaultEntryId": "responses",
+      "entries": [
+        {
+          "id": "responses",
+          "label": "Responses API",
+          "baseUrl": "https://api.openai.com/v1",
+          "apiFormat": "openai.responses"
+        },
+        {
+          "id": "chat",
+          "label": "Chat Completions API",
+          "baseUrl": "https://api.openai.com/v1",
+          "apiFormat": "openai.chat_completions"
+        }
+      ]
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "sortKey": "openrouter",
+      "providerType": "openrouter",
+      "defaultEntryId": "api",
+      "entries": [
+        {
+          "id": "api",
+          "label": "商业 API",
+          "baseUrl": "https://openrouter.ai/api/v1",
+          "apiFormat": "openai.chat_completions"
+        }
+      ]
+    },
+    {
+      "id": "zhipuai",
+      "name": "智谱 AI",
+      "sortKey": "zhipu",
+      "icon": "zhipu",
+      "providerType": "zhipuai",
+      "defaultEntryId": "api-cn",
+      "entries": [
+        {
+          "id": "api-cn",
+          "label": "商业 API",
+          "site": "中国大陆",
+          "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+          "apiFormat": "openai.chat_completions"
+        },
+        {
+          "id": "api-intl",
+          "label": "商业 API",
+          "site": "国际站（Z.ai）",
+          "baseUrl": "https://api.z.ai/api/paas/v4",
+          "apiFormat": "openai.chat_completions"
+        },
+        {
+          "id": "coding-cn",
+          "label": "GLM Coding Plan",
+          "site": "中国大陆",
+          "baseUrl": "https://open.bigmodel.cn/api/coding/paas/v4",
+          "apiFormat": "openai.chat_completions",
+          "note": "仅限智谱指定的工具与产品环境。此处仅演示入口，不代表九夏已获支持。"
+        },
+        {
+          "id": "coding-intl",
+          "label": "GLM Coding Plan",
+          "site": "国际站（Z.ai）",
+          "baseUrl": "https://api.z.ai/api/coding/paas/v4",
+          "apiFormat": "openai.chat_completions",
+          "note": "仅演示编程套餐地址，使用前请核对 Z.ai 支持的工具。"
+        }
+      ]
+    }
+  ]
+}

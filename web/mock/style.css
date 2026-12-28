@@ -1,0 +1,51 @@
+/* SPDX-FileCopyrightText: 2026 chenxya <chenxya@ghrah.org>
+ * SPDX-License-Identifier: Apache-2.0 */
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+body:has(dialog[open]) { overflow: hidden }
+.app {
+  --line: var(--ghrah-ui-border-width) solid var(--ghrah-ui-color-border);
+  --muted: var(--ghrah-ui-color-text-muted);
+  --pad: clamp(var(--ghrah-ui-space-3), 2.25vw, 2.25rem);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  color-scheme: var(--ghrah-ui-color-scheme);
+  background: var(--ghrah-ui-color-canvas);
+  color: var(--ghrah-ui-color-text);
+  font: var(--ghrah-ui-font-size-body) / var(--ghrah-ui-line-height-body) var(--ghrah-ui-font-family);
+}
+header { border-bottom: var(--line); background: var(--ghrah-ui-color-surface) }
+.bar, main { width: 100%; max-width: 76rem; margin-inline: auto; padding: var(--pad) }
+.bar {
+  min-height: 5.5rem;
+  padding-block: var(--ghrah-ui-space-3);
+  gap: var(--ghrah-ui-space-2);
+  flex-wrap: wrap;
+}
+.actions { gap: var(--ghrah-ui-space-3) }
+.actions select {
+  background: var(--ghrah-ui-color-field);
+  border: var(--line);
+  border-radius: var(--ghrah-ui-radius-sm);
+  padding: var(--ghrah-ui-space-text-3) var(--ghrah-ui-space-text-4);
+  font-size: var(--ghrah-ui-font-size-secondary);
+}
+main.connections { flex: 1; min-height: 0; gap: var(--ghrah-ui-space-4) }
+.toast {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  padding: var(--ghrah-ui-space-2) var(--ghrah-ui-space-4);
+  gap: var(--ghrah-ui-space-text-4);
+  border-radius: var(--ghrah-ui-radius-md);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 36rem) { .bar { min-height: 0 } .actions { gap: var(--ghrah-ui-space-1) } .actions .text svg, .actions .demo {display:none} }
+.bar, .actions, .demo { display: flex; align-items: center }
+.bar { justify-content: space-between }
+.bar > div > span { font-size: var(--ghrah-ui-font-size-secondary); color: var(--muted) }
+.demo { gap: var(--ghrah-ui-space-text-3) }

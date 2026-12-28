@@ -4,13 +4,17 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "build": "pnpm typecheck && esbuild src/connections.ts --bundle --format=esm --target=es2022 --alias:vue=/shell/vue.js --external:/shell/vue.js --outfile=dist/connections.js",
-    "typecheck": "tsc"
+    "build": "pnpm typecheck && node build.mts",
+    "typecheck": "tsc",
+    "build:mock": "tsc -p mock && node mock/build.mts",
+    "test:settings": "pnpm run build && node tests/check-settings.mts",
+    "test:mock": "pnpm run build:mock && node mock/check.mts"
   },
   "devDependencies": {
     "@ghrah/observer-web": "file:src/vendor/ghrah-observer-web-0.2.0.tgz",
-    "esbuild": "0.25.12",
+    "@lobehub/icons-static-svg": "1.107.0",
     "@playwright/test": "1.64.1",
+    "esbuild": "0.25.12",
     "typescript": "5.9.3",
     "vue": "3.5.42"
   }

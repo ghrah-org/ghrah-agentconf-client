@@ -80,6 +80,9 @@ export function errorCode(failure: unknown) {
 
 export function explain(failure: unknown) {
   switch (errorCode(failure)) {
+    case "DISCOVERY_AUTH": return "供应商拒绝了请求，请核对服务入口、密钥和账号权限。";
+    case "DISCOVERY_ADDRESS": return "自动获取需要公网 HTTPS 地址和默认端口，其他地址可手动添加模型。";
+    case "DISCOVERY_FAILED": return "无法读取模型列表。请检查网络与接口格式，或手动添加模型。";
     case "MIGRATION_REQUIRED": return "这个库需要先用 agentconf migrate prepare/apply 迁移，之后才能编辑。";
     case "REVISION_CONFLICT": return "记录已经变化。请重新读取当前配置后再试。";
     case "RESOURCE_IN_USE": return "这条记录仍被引用。";

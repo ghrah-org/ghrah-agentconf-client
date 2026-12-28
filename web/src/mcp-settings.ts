@@ -3,11 +3,13 @@ import type { PropType } from "vue";
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import type { JsonObject } from "./client.ts";
 import { configApi, errorCode, explain } from "./client.ts";
+import { logo } from "./art.ts";
+import { button } from "./provider-controls.ts";
 import { input } from "./forms.ts";
 import type { McpDraft, McpIdentity, McpProvider, McpRow, McpServer } from "./mcp-forms.ts";
 import { authLabel, mcpChanges, mcpFields, providerDraft, select, serverDraft } from "./mcp-forms.ts";
 
-const titles = { "mcp-server": "MCP 服务", "mcp-provider": "MCP 提供商" } as const;
+const titles = { "mcp-provider": "共享供应商", "mcp-server": "MCP 服务" } as const;
 type Tab = keyof typeof titles;
 type Reference = McpIdentity & { transport: string };
 
@@ -49,7 +51,7 @@ export default defineComponent({
   setup(props) {
     const api = configApi(props.host);
     const lifetime = new AbortController();
-    const tab = ref<Tab>("mcp-server");
+    const tab = ref<Tab>("mcp-provider");
     const rows = ref<McpRow[]>([]);
     const providers = ref<McpProvider[]>([]);
     const providerStatus = ref("");
@@ -218,7 +220,7 @@ export default defineComponent({
         setDraft(saved);
         notice.value = "已保存。";
         refresh.value++;
-        if (tab.value === "mcp-provider") await readReferences(saved.id, signal);
+        if (tab.value === "mcp-provider") close();
       });
     }
 
@@ -289,8 +291,25 @@ export default defineComponent({
     function table() {
       if (loading.value) return h("p", { role: "status" }, "正在读取配置…");
       if (listError.value) return h("p", { role: "alert" }, listError.value);
+      if (tab.value === "mcp-provider" && (visible.value.length || !query.value)) {
+        const add = () => open();
+        return h("div", { class: "provider-ui" }, [visible.value.length ? h("div", { class: "cards" }, [
+          ...visible.value.map(row => h("article", { key: row.id }, [
+            h("div", { class: "identity" }, [logo("mcp"), h("div", [
+              h("h3", { title: row.name }, row.name), h("p", "vendor" in row && row.vendor || "MCP 供应商"),
+            ])]),
+            h("div", { class: "bottom" }, [
+              h("span", "api_key_configured" in row && row.api_key_configured ? "已配置密钥" : "未配置密钥"),
+              button("管理供应商", () => open(row.id), undefined, "text"),
+            ]),
+          ])), button("添加供应商", add, "plus", "add-card"),
+        ]) : h("div", { class: "empty" }, [
+          logo("mcp"), h("h2", "还没有 MCP 供应商"), h("p", "添加供应商，为 MCP 服务配置共享凭据。"),
+          button("添加供应商", add, "plus", "primary large"),
+        ])]);
+      }
       if (!visible.value.length) return h("p", { class: "connections-note" }, "没有符合条件的记录。");
-      const columns = tab.value === "mcp-server" ? ["名称", "传输方式", "认证方式"] : ["名称", "供应方", "密钥"];
+      const columns = ["名称", "传输方式", "认证方式"];
       return h("div", { class: "connections-table-wrap" }, [h("table", {
         class: "connections-table", "aria-label": titles[tab.value],
       }, [
@@ -359,10 +378,10 @@ export default defineComponent({
         h("p", { class: "connections-note" },
           "启用 Agentconf MCP 的发行版可使用 Streamable HTTP 服务。stdio、自定义传输和外部凭据仅支持保存和静态解析。修改连接或密钥后，请在能力管理中重新加载能力包。"),
         h("div", { class: "connections-toolbar" }, [
-          h("button", { type: "button", disabled: loading.value || !!listError.value, onClick: () => open() },
+          tab.value === "mcp-server" && h("button", { type: "button", disabled: loading.value || !!listError.value, onClick: () => open() },
             "新建 " + titles[tab.value]),
           h("button", { type: "button", disabled: loading.value, onClick: () => { refresh.value++; } }, "刷新"),
-          input("搜索名称", query.value, (value) => { query.value = value; }, { type: "search" }),
+          (tab.value === "mcp-server" || !!rows.value.length) && input("搜索名称", query.value, (value) => { query.value = value; }, { type: "search" }),
           tab.value === "mcp-server" && select("传输筛选", filter.value, [["", "全部"],
             ...[...new Set(rows.value.flatMap((row) => "transport" in row ? [row.transport] : []))]
               .sort().map((transport) => [transport, transport] as const)],

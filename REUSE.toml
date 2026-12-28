@@ -7,7 +7,7 @@ path = [
     ".gitignore", "*.md", "*.toml", "ghrah/*.toml",
     "uv-build-constraints.txt", "services/*.toml", "tools/**", "tests/**",
     "src/ghrah_agentconf_client/**",
-    "web/*.json", "web/pnpm-lock.yaml", "web/ghrah/*.toml", "web/tests/**", "web/src/**.ts",
+    "web/mock/tsconfig.json", "web/src/providers.json", "web/*.json", "web/pnpm-lock.yaml", "web/ghrah/*.toml", "web/tests/**", "web/src/**.ts",
 ]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 chenxya <chenxya@ghrah.org>"

@@ -14,7 +14,7 @@ loader.options.module = "ghrah_agentconf_client"
 contract = "ghrah.agentconf/v1"
 actions = [
     "status", "provider_list", "provider_get", "provider_create", "provider_update",
-    "provider_delete", "provider_references", "endpoint_list", "endpoint_get", "endpoint_create",
+    "provider_delete", "provider_references", "provider_discover", "endpoint_list", "endpoint_get", "endpoint_create",
     "endpoint_update", "endpoint_delete", "endpoint_resolve", "capability_list", "capability_get",
     "mcp_provider_list", "mcp_provider_get", "mcp_provider_create", "mcp_provider_update",
     "mcp_provider_delete", "mcp_provider_references", "mcp_server_list", "mcp_server_get",
@@ -40,6 +40,7 @@ provider-create = { method = "POST", path = "/api/agentconf/provider-create", ac
 provider-update = { method = "POST", path = "/api/agentconf/provider-update", action = "provider_update" }
 provider-delete = { method = "POST", path = "/api/agentconf/provider-delete", action = "provider_delete" }
 provider-references = { method = "POST", path = "/api/agentconf/provider-references", action = "provider_references" }
+provider-discover = { method = "POST", path = "/api/agentconf/provider-discover", action = "provider_discover" }
 endpoint-list = { method = "POST", path = "/api/agentconf/endpoint-list", action = "endpoint_list" }
 endpoint-get = { method = "POST", path = "/api/agentconf/endpoint-get", action = "endpoint_get" }
 endpoint-create = { method = "POST", path = "/api/agentconf/endpoint-create", action = "endpoint_create" }

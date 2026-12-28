@@ -67,7 +67,19 @@ async function check(page: Page, url: string, stage: string) {
   await page.getByRole("menuitem", { name: "模型与 MCP 管理" }).click();
   const dialog = page.getByRole("dialog", { name: "实例设置", exact: true });
   await expect(dialog.locator(".connections-note")).toContainText(stage === "previous" || stage === "rollback"
-    ? "这些设置写在本机" : "模型和 MCP 连接保存在本机");
+    ? /这些设置写在本机|模型和 MCP 连接保存在本机/ : "模型和 MCP 连接保存在本机");
+  const modern = stage !== "previous" && stage !== "rollback";
+  const discovery = stage === "service" || stage === "combined";
+  expect((await post("status")).browser_actions.includes("provider_discover")).toBe(discovery);
+  if (modern) {
+    await dialog.getByRole("button", { name: "管理模型", exact: true }).click();
+    const editor = dialog.getByRole("dialog", { name: "管理模型供应商" });
+    await expect(editor.getByRole("checkbox", { name: "旧模型" })).toBeChecked();
+    if (discovery) await expect(editor.getByRole("button", { name: "重新获取" })).toBeEnabled();
+    else await expect(editor).toContainText("未开放自动获取");
+    await editor.getByRole("button", { name: "取消" }).click();
+    await dialog.getByRole("button", { name: "高级管理" }).click();
+  }
   await dialog.getByRole("button", { name: "本机样本", exact: true }).click();
   const form = dialog.getByRole("dialog", { name: "提供商详情" });
   await expect(form.getByLabel("密钥", { exact: true })).toHaveValue("");
@@ -88,7 +100,8 @@ async function check(page: Page, url: string, stage: string) {
   await page.reload();
   await page.locator(".project-profile .instance-menu-trigger").click();
   await page.getByRole("menuitem", { name: "模型与 MCP 管理" }).click();
-  await dialog.getByRole("tab", { name: "MCP", exact: true }).click();
+  await dialog.getByRole("tab", { name: modern ? "MCP 供应商" : "MCP", exact: true }).click();
+  if (modern) await dialog.getByRole("tab", { name: "MCP 服务", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "旧 MCP 服务", exact: true })).toBeVisible();
   return { stage, revision: model.revision, ids: [model.id, endpoints[0].id, servers[0].id] };
 }

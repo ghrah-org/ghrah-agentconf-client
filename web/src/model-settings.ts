@@ -222,6 +222,11 @@ export default defineComponent({
       if (!draft.value || pending.value || conflict.blocked.value) return;
       const kind = draft.value.kind;
       const previous = record.value;
+      if (draft.value.kind === "provider" && previous && "provider_type" in previous &&
+          previous.api_key_configured && draft.value.base_url.trim() && !draft.value.clear && !draft.value.api_key) {
+        error.value = "更换地址时，请重新输入密钥或明确选择清除原密钥。";
+        return;
+      }
       let config;
       try {
         config = changes(draft.value, original.value, previous === null);

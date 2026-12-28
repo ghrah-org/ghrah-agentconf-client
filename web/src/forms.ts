@@ -106,7 +106,7 @@ export function providerFields(draft: ProviderDraft, row: Provider | null) {
       required: !row?.provider_type_truncated,
       placeholder: row?.provider_type_truncated ? "留空保留原提供方类型" : undefined,
     }),
-    input("基础地址", draft.base_url, (value) => { draft.base_url = value; }, {
+    input("基础地址", draft.base_url, (value) => { draft.base_url = value; draft.api_key = ""; }, {
       required: !row, type: "url", placeholder: row ? "留空保留原地址" : "https://…",
     }),
     row && h("small", { class: "connections-note" }, "已配置地址来源 " + row.base_url),

@@ -5,7 +5,7 @@ targets = ["linux-x86_64"]
 [sources.main]
 kind = "local"
 path = "."
-include = ["package.json", "pnpm-lock.yaml", "tsconfig.json", "src/"]
+include = ["package.json", "pnpm-lock.yaml", "tsconfig.json", "build.mts", "third_party/lobe-icons/LICENSE", "src/"]
 
 [build]
 tools = ["node", "pnpm"]
@@ -27,7 +27,7 @@ to = "web/agentconf/connections.js"
 
 [packages.agentconf-settings-web]
 version = "0.3.0-alpha.0"
-revision = 4
+revision = 5
 summary = "模型连接设置界面"
 license = "Apache-2.0"
 maintainers = ["ghrah"]
