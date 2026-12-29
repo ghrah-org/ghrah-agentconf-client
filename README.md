@@ -5,7 +5,7 @@
 | 制品 | 内容 | 使用条件 |
 | --- | --- | --- |
 | `ghrah-agentconf-client` | Python 服务、[服务声明](services/agentconf-client.toml)、Observer 发布客户端 wheel | 0.3.0-alpha.0 修订 5，安装依赖为 Kernel 0.1.0-alpha.0 最低修订 4 |
-| `agentconf-settings-web` | 导出 `agentconf/connections.js`，在 `agentconf.connections` 登记 | 0.3.0-alpha.0 修订 5。组合将资源绑定到服务，提供 Observer 宿主、Vue 和路由授权 |
+| `agentconf-settings-web` | 导出 `agentconf/connections.js`，在 `agentconf.connections` 登记 | 0.3.0-alpha.0 修订 7，含[随包图标](web/src/icons/manifest.json)。组合将资源绑定到服务，提供 Observer 宿主、Vue 和路由授权 |
 
 独立 Python wheel 的 `observer` 可选依赖只在受管登记时使用。桌面服务包随附一份原始客户端 wheel，组合无需另装系统包。同一安装代只能有一个成员提供该 Python 包。服务本身继续使用 `/scheme/agentconf/default` 和 `ghrah.agentconf/v1`，浏览器只进入获准的 `/browser` 动作。
 

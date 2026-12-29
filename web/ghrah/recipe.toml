@@ -25,10 +25,14 @@ argv = ["node", "--run", "build"]
 from = "main/dist/connections.js"
 to = "web/agentconf/connections.js"
 
+[[stage]]
+from = "main/dist/icons/"
+to = "web/agentconf/icons/"
+
 [packages.agentconf-settings-web]
 version = "0.3.0-alpha.0"
-revision = 5
+revision = 7
 summary = "模型连接设置界面"
 license = "Apache-2.0"
 maintainers = ["ghrah"]
-files = [{ path = "web/agentconf/", export = "agentconf", format = "web-assets", members = ["connections.js"] }]
+files = [{ path = "web/agentconf/", export = "agentconf", format = "web-assets", members = ["connections.js", "icons/connections.svg", "icons/manifest.json"] }]
