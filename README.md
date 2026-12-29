@@ -5,7 +5,7 @@
 | 制品 | 内容 | 使用条件 |
 | --- | --- | --- |
 | `ghrah-agentconf-client` | Python 服务、[服务声明](services/agentconf-client.toml)、Observer 发布客户端 wheel | 0.3.0-alpha.0 修订 5，安装依赖为 Kernel 0.1.0-alpha.0 最低修订 4 |
-| `agentconf-settings-web` | 导出 `agentconf/connections.js`，在 `agentconf.connections` 登记 | 0.3.0-alpha.0 修订 7，含[随包图标](web/src/icons/manifest.json)。组合将资源绑定到服务，提供 Observer 宿主、Vue 和路由授权 |
+| `agentconf-settings-web` | 导出 `agentconf/connections.js`，在 `agentconf.connections` 登记 | 0.3.0-alpha.0 修订 8，含[随包图标](web/src/icons/manifest.json)。组合将资源绑定到服务，提供 Observer 宿主、Vue 和路由授权 |
 
 独立 Python wheel 的 `observer` 可选依赖只在受管登记时使用。桌面服务包随附一份原始客户端 wheel，组合无需另装系统包。同一安装代只能有一个成员提供该 Python 包。服务本身继续使用 `/scheme/agentconf/default` 和 `ghrah.agentconf/v1`，浏览器只进入获准的 `/browser` 动作。
 
@@ -81,3 +81,5 @@ node web/tests/check-installed.mts "$OLD" "$WEB_ONLY" "$SERVICE" "$COMBINED"
 所有商标、品牌名称和标志均为各自商标所有者的资产。页面仅使用它们识别相关供应商和产品，不表示相关权利人为九夏提供赞助或背书。
 
 仓内的 [Observer 宿主类型归档](web/src/vendor/ghrah-observer-web-0.2.0.tgz)和[发布客户端 wheel](vendor/ghrah_observer_client-0.1.0-py3-none-any.whl)保留上游 Apache-2.0 许可，版本和摘要见[输入清单](tools/inputs.json)。
+
+应用入口采用 [Fluent UI System Color Icons](https://github.com/microsoft/fluentui-system-icons)。[图标清单与 MIT 许可](web/src/icons/Fluent-MIT.txt)位于包内的 `icons/` 目录。
