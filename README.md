@@ -4,7 +4,7 @@
 
 | 制品 | 内容 | 使用条件 |
 | --- | --- | --- |
-| `ghrah-agentconf-client` | Python 服务、[服务声明](services/agentconf-client.toml)、Observer 发布客户端 wheel | 0.3.0-alpha.0 修订 14，安装依赖为 Kernel 0.1.0-alpha.0 最低修订 4 |
+| `ghrah-agentconf-client` | Python 服务、[服务声明](services/agentconf-client.toml)、Observer 发布客户端 wheel | 0.3.0-alpha.0 修订 15，安装依赖为 Kernel 0.1.0-alpha.0 最低修订 4 |
 | `agentconf-settings-web` | 导出 `agentconf/connections.js`，在 `agentconf.connections` 登记 | 0.3.0-alpha.0 修订 9。组合将资源绑定到服务，提供 Observer 宿主、Vue 和路由授权 |
 
 独立 Python wheel 的 `observer` 可选依赖只在受管登记时使用。桌面服务包随附一份原始客户端 wheel，组合无需另装系统包。同一安装代只能有一个成员提供该 Python 包。服务本身继续使用 `/scheme/agentconf/default` 和 `ghrah.agentconf/v1`，浏览器只进入获准的 `/browser` 动作。
@@ -33,6 +33,14 @@ python3.15 -I -B tools/deliver.py --kernel "$KERNEL" --observer "$OBSERVER" \
 ```
 
 [交付程序](tools/deliver.py)记录来源、文件清单、归档摘要和原生依赖。用 `--development` 可试构建未提交的变更。试构建的回执不用于正式交付。
+
+## 接口格式检查
+
+在独立仓根执行 `mei recipe build ghrah/fractal.toml --development --out dist/with-checks`，生成受管版服务修订 17。该版使用独立 Observer 发布客户端，不再嵌入客户端 wheel。组合中需另选内核与 SDK 修订 7 或以上、受管设置修订 6、独立格式检查包 `ghrah-endpoint-format` 修订 2 和支持接纳的服务管理器。原有编辑与模型配置业务路由保持独立。
+
+[受管服务入口](services/fractal/agentconf-client.toml)为 `ghrah_agentconf_client.managed`。只有引导方可在 `connections` 上调用 `check_admin`。其中 `discover` 按端点编号排序，最多返回 32 个端点的编号、所属供应商编号、数据修订和显示名。`snapshot` 仅回传当前活动的接纳项。两者均不返回接口凭据。发现和复核使用只读端点表，不读取供应商配置或解析连接。数据库缺失时发现结果为空，不建库。
+
+每次取得检查引用前复核端点所属供应商与数据修订。交给独立检查提供者的业务数据只有接口格式类别。端点变更、撤回授权或数据库不可用时拒绝旧选择。受管版遇服务异常退出时请求管理器最多重试三次。未选入受管版的旧组合继续使用原声明和原入口。
 
 ## 模型与 MCP 供应商
 
@@ -94,3 +102,7 @@ node web/tests/check-installed.mts "$OLD" "$WEB_ONLY" "$SERVICE" "$COMBINED"
 所有商标、品牌名称和标志均为各自商标所有者的资产。页面仅使用它们识别相关供应商和产品，不表示相关权利人为九夏提供赞助或背书。
 
 仓内的 [Observer 宿主类型归档](web/src/vendor/ghrah-observer-web-0.2.0.tgz)和[发布客户端 wheel](vendor/ghrah_observer_client-0.1.0-py3-none-any.whl)保留上游 Apache-2.0 许可，版本和摘要见[输入清单](tools/inputs.json)。
+
+## 使用独立发布客户端的开发组合
+
+[开发配方](ghrah/shared-client.toml)只构建服务修订 16，依赖独立的 `ghrah-observer-client` 0.1.0 修订 1，不再随服务携带客户端 wheel。组合另选设置页修订 9。固定挂载使用父应用 `system-settings` 的 `connections` 插槽。旧组合继续使用[原配方](ghrah/recipe.toml)和原交付流程，两套服务归档不能混装。

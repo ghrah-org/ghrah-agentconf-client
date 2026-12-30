@@ -5,7 +5,7 @@ version = 1
 [[annotations]]
 path = [
     ".gitignore", "*.md", "*.toml", "ghrah/*.toml",
-    "uv-build-constraints.txt", "services/*.toml", "tools/**", "tests/**",
+    "uv-build-constraints.txt", "services/*.toml", "services/fractal/*.toml", "tools/**", "tests/**",
     "src/ghrah_agentconf_client/**",
     "web/mock/tsconfig.json", "web/src/providers.json", "web/*.json", "web/pnpm-lock.yaml", "web/ghrah/*.toml", "web/tests/**", "web/src/**.ts",
 ]

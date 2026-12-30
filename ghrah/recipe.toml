@@ -36,7 +36,7 @@ to = "services/agentconf-client.toml"
 
 [packages.ghrah-agentconf-client]
 version = "0.3.0-alpha.0"
-revision = 14
+revision = 15
 summary = "模型配置与端点目录"
 license = "Apache-2.0"
 maintainers = ["ghrah"]

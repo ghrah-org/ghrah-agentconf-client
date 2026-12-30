@@ -21,7 +21,11 @@ from agentconf.exceptions import (
     ResourceInUseError,
     RevisionConflictError,
 )
-from agentconf.models.model_endpoint import ModelEndpointCreate, ModelEndpointUpdate
+from agentconf.models.model_endpoint import (
+    ModelEndpoint,
+    ModelEndpointCreate,
+    ModelEndpointUpdate,
+)
 from agentconf.models.provider import ProviderCreate, ProviderUpdate
 from agentconf.models.secure import contains_mask
 from agentconf.storage.database import SCHEMA_VERSION
@@ -169,6 +173,25 @@ class ModelConfig:
         if isinstance(result, ProviderResult):
             return result
         return ProviderResult(result, "EFFECT_OCCURRED" if may_write else "NO_EFFECT")
+
+    def check_endpoints(self, endpoint: str | None = None) -> list[ModelEndpoint]:
+        """私有检查只读端点表。无需解析连接或加载供应商、密钥与能力档案。"""
+        try:
+            with self._lock:
+                if self._missing_database():
+                    if endpoint is None:
+                        return []
+                    raise ProviderFault("STORAGE_UNAVAILABLE", "尚无端点配置", effect="NO_EFFECT")
+                with AgentsConfig(self._path, read_only=True) as client:
+                    if endpoint is None:
+                        return client.list_model_endpoints()
+                    return [client.get_model_endpoint_by_id(endpoint)]
+        except EndpointNotFoundError:
+            raise ProviderFault("NOT_FOUND", "端点已移除", effect="NO_EFFECT") from None
+        except MigrationRequiredError:
+            raise ProviderFault("MIGRATION_REQUIRED", "配置库需要升级", effect="NO_EFFECT") from None
+        except (AgentsConfigError, OSError, sqlite3.Error, ValidationError):
+            raise ProviderFault("STORAGE_UNAVAILABLE", "端点暂时不可用", effect="NO_EFFECT") from None
 
     def _missing_database(self) -> bool:
         try:

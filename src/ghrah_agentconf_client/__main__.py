@@ -16,13 +16,18 @@ BROWSER = "/browser"
 OBSERVER = Subject("ghrah", "observer", "service").ref
 SCHEMES = [
     {"name": "agentconf", "contract": "ghrah.agentconf/v1", "actions": list(ACTIONS)},
-    {"name": "lifecycle", "contract": "ghrah.service-lifecycle/v1", "actions": ["publish"]},
+    {
+        "name": "lifecycle",
+        "contract": "ghrah.service-lifecycle/v1",
+        "actions": ["publish"],
+    },
 ]
 
 
-async def run() -> None:
+async def run(*, inspect_formats: bool = False) -> None:
     """装配受信配置源，按句柄分离管理和只读目录。"""
-    async with connect_worker() as worker:
+    fractal = {"accept_fractal": True} if inspect_formats else {}
+    async with connect_worker(**fractal) as worker:
         configuration = worker.configuration
         publish_action = "publish_ui" if "observer_publication" in configuration else "publish"
         if publish_action == "publish_ui":
@@ -40,7 +45,16 @@ async def run() -> None:
             raise ValueError("publish_web 须为布尔值")
         model = ModelConfig(Path(database).expanduser() if database else None)
 
+        declarations = list(SCHEMES)
+        if inspect_formats:
+            from .checks import SCHEME, Connections
+
+            checks = Connections(model, configuration["administrator"])
+            declarations.append(SCHEME)
+
         def open_resource(context: ProviderContext, path: str) -> dict:
+            if inspect_formats and provider.bound[context.scheme_id]["name"] == "connections":
+                return checks.open(context, path)
             if provider.bound[context.scheme_id]["name"] != "agentconf" or path not in (
                 "/",
                 BROWSER,
@@ -69,6 +83,10 @@ async def run() -> None:
             }
 
         async def invoke(context: ProviderContext, action: str, arguments: dict) -> ProviderResult:
+            if inspect_formats and provider.bound[context.scheme_id]["name"] == "connections":
+                if arguments == {"op": "discover"}:
+                    return await asyncio.to_thread(checks.manage, context, arguments)
+                return checks.manage(context, arguments)
             if action == publish_action:
                 if context.principal != configuration["administrator"]:
                     raise ProviderFault("ACCESS_DENIED", "需要系统管理权限", effect="NO_EFFECT")
@@ -131,10 +149,11 @@ async def run() -> None:
                         for action in spec["actions"]
                     ],
                 }
-                for spec in SCHEMES
+                for spec in declarations
             ],
             open_handler=open_resource,
             invoke_handler=invoke,
+            **fractal,
         )
         await provider.serve()
 
