@@ -46,7 +46,7 @@ def _inputs(args: argparse.Namespace) -> dict:
 def _build(name: str, work: Path, out: Path, source: str | None) -> dict:
     folder = work / name
     project = ROOT if name == SERVICE else ROOT / "web"
-    argv = ["mei", "recipe", "build", project, "--out", folder]
+    argv = ["mei", "recipe", "build", project, "--target", TARGET, "--out", folder]
     if not source:
         argv.append("--development")
     subprocess.run(argv, cwd=work, check=True)

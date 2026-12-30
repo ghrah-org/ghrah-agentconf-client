@@ -53,9 +53,17 @@ def restore_secrets(value: Any, stored: Any) -> Any:
 
 def provider_changes(provider: Provider, changes: dict) -> dict:
     """将回传的连接选项掩码映射到原值，完整校验仍由 SDK 处理。"""
+    prior = provider.connection_options.get_secret_value()
+    if "base_url" in changes and changes["base_url"] != provider.base_url.get_secret_value():
+        if provider.api_key and provider.api_key.get_secret_value() and "api_key" not in changes:
+            raise ValueError("更换地址需重新输入或清除密钥")
+        # 运行时会将这两组字段直接附加到请求，必须在回填掩码之前检查。
+        options = changes.get("connection_options") or {}
+        for field in ("default_headers", "default_query"):
+            if (prior.get(field) and "connection_options" not in changes) or contains_mask(options.get(field)):
+                raise ValueError("更换地址需重新输入或清除请求头和查询参数")
     if "connection_options" in changes:
         value = changes["connection_options"]
-        prior = provider.connection_options.get_secret_value()
         changes["connection_options"] = {} if value is None else restore_secrets(value, prior)
     for field in ("base_url", "api_key"):
         if field in changes and contains_mask(changes[field]):

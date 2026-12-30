@@ -32,7 +32,7 @@ function equal(left: Option, right: Option): boolean {
     && left.every((value, index) => equal(value, right[index]));
 }
 
-function containsMaskedValue(value: Option): boolean {
+export function containsMaskedValue(value: Option): boolean {
   return value === mask || (object(value) && Object.values(value).some(containsMaskedValue))
     || (Array.isArray(value) && value.some(containsMaskedValue));
 }

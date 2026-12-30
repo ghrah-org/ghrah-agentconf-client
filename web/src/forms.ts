@@ -1,6 +1,6 @@
 import { h } from "vue";
 import type { Endpoint, JsonObject, Profile, Provider } from "./client.ts";
-import { parseConnectionOptions } from "./option-merge.ts";
+import { containsMaskedValue, parseConnectionOptions } from "./option-merge.ts";
 
 const modelTypes = ["llm", "embedding", "rerank"];
 const formats = [
@@ -67,9 +67,21 @@ export function changes(draft: Draft, original: Draft | null, creating: boolean)
   if (draft.base_url.trim()) config.base_url = draft.base_url.trim();
   if (draft.clear) config.api_key = null;
   else if (draft.api_key) config.api_key = draft.api_key;
+  let options: JsonObject | undefined;
   if (draft.connection_options.trim() &&
       (creating || original?.kind !== "provider" || draft.connection_options !== original.connection_options)) {
-    config.connection_options = parseConnectionOptions(draft.connection_options);
+    options = parseConnectionOptions(draft.connection_options);
+    config.connection_options = options;
+  }
+  if (draft.base_url.trim() && original?.kind === "provider") {
+    const previous = !options && original.connection_options.trim() ? parseConnectionOptions(original.connection_options) : null;
+    const needsReview = ["default_headers", "default_query"].some(key => {
+      if (options) return containsMaskedValue(options[key]);
+      if (!previous) return true;
+      const old = previous[key];
+      return !!old && (typeof old !== "object" || Object.keys(old).length > 0);
+    });
+    if (needsReview) throw new Error("更换地址时，请在高级管理中重新填写或移除连接选项里的请求头和查询参数。");
   }
   return config;
 }
@@ -97,6 +109,12 @@ export function typeSelect(value: string, onChange: (value: string) => void, inc
   ]);
 }
 
+export function httpWarning(draft: ProviderDraft, row?: Provider | null) {
+  return /^http:/i.test(draft.base_url.trim() || row?.base_url || "") &&
+    h("p", { class: "connections-note entry-note", role: "note" },
+      "此连接使用 HTTP，传输的数据可能未加密。保存后，密钥、对话内容和附件可能被途中第三方读取或篡改。建议使用 HTTPS。");
+}
+
 export function providerFields(draft: ProviderDraft, row: Provider | null) {
   return [
     input("名称", draft.name, (value) => { draft.name = value; }, {
@@ -110,6 +128,7 @@ export function providerFields(draft: ProviderDraft, row: Provider | null) {
       required: !row, type: "url", placeholder: row ? "留空保留原地址" : "https://…",
     }),
     row && h("small", { class: "connections-note" }, "已配置地址来源 " + row.base_url),
+    httpWarning(draft, row),
     input("密钥", draft.api_key, (value) => { draft.api_key = value; }, {
       type: "password", disabled: draft.clear, placeholder: row?.api_key_configured ? "留空保留" : "",
     }),
@@ -125,7 +144,7 @@ export function providerFields(draft: ProviderDraft, row: Provider | null) {
         placeholder: row?.connection_options === null ? "当前配置较大，留空保留" : "{}",
         onInput: (event: Event) => { draft.connection_options = (event.target as HTMLTextAreaElement).value; },
       }),
-      h("small", "JSON 中的 ********** 保留同一位置的原值。"),
+      h("small", "JSON 中的 ********** 保留同一位置的原值。换址时请重新填写或移除 default_headers 和 default_query。"),
     ]),
   ];
 }

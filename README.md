@@ -4,8 +4,8 @@
 
 | 制品 | 内容 | 使用条件 |
 | --- | --- | --- |
-| `ghrah-agentconf-client` | Python 服务、[服务声明](services/agentconf-client.toml)、Observer 发布客户端 wheel | 0.3.0-alpha.0 修订 5，安装依赖为 Kernel 0.1.0-alpha.0 最低修订 4 |
-| `agentconf-settings-web` | 导出 `agentconf/connections.js`，在 `agentconf.connections` 登记 | 0.3.0-alpha.0 修订 8。组合将资源绑定到服务，提供 Observer 宿主、Vue 和路由授权 |
+| `ghrah-agentconf-client` | Python 服务、[服务声明](services/agentconf-client.toml)、Observer 发布客户端 wheel | 0.3.0-alpha.0 修订 14，安装依赖为 Kernel 0.1.0-alpha.0 最低修订 4 |
+| `agentconf-settings-web` | 导出 `agentconf/connections.js`，在 `agentconf.connections` 登记 | 0.3.0-alpha.0 修订 9。组合将资源绑定到服务，提供 Observer 宿主、Vue 和路由授权 |
 
 独立 Python wheel 的 `observer` 可选依赖只在受管登记时使用。桌面服务包随附一份原始客户端 wheel，组合无需另装系统包。同一安装代只能有一个成员提供该 Python 包。服务本身继续使用 `/scheme/agentconf/default` 和 `ghrah.agentconf/v1`，浏览器只进入获准的 `/browser` 动作。
 
@@ -17,11 +17,11 @@
 
 ## 离线构建
 
-在 Linux x86_64 上准备 Python 3.15.2、uv、Node 26、pnpm 12、mei 和 Bubblewrap。将 `python3.15` 与 `mei` 加入 PATH。提前缓存 [Python 构建工具](uv-build-constraints.txt)、[测试依赖](tools/tests-linux-x86_64.txt)和 [Web 依赖](web/pnpm-lock.yaml)。在干净检出中任选一份配方运行，输出目录须尚未创建。
+在 Linux x86_64 上准备 Python 3.15.2、uv、Node 26、pnpm 12、mei、MXC 1.3.0 的 `lxc-exec` 和 Bubblewrap。将 `python3.15`、`mei` 和 `lxc-exec` 加入 PATH。提前缓存 [Python 构建工具](uv-build-constraints.txt)、[测试依赖](tools/tests-linux-x86_64.txt)和 [Web 依赖](web/pnpm-lock.yaml)。在干净检出中任选一份配方运行，输出目录须尚未创建。
 
 ```sh
-mei recipe build . --out dist/service
-mei recipe build web --out dist/web
+mei recipe build . --target linux-x86_64 --out dist/service
+mei recipe build web --target linux-x86_64 --out dist/web
 ```
 
 交付时将 `KERNEL` 和 `OBSERVER` 分别指向包含 [指定 SDK 归档](tools/inputs.json) 的目录，`WHEELS` 指向 [运行依赖](tools/runtime-linux-x86_64.txt) 对应的 wheel 目录。使用全新虚拟环境核对无界面导入，再加入发布客户端，从安装后的 wheel 运行测试。
@@ -40,9 +40,15 @@ python3.15 -I -B tools/deliver.py --kernel "$KERNEL" --observer "$OBSERVER" \
 
 在[供应商目录](web/src/providers.json)维护品牌、默认入口和各入口的完整基础地址、接口格式与可选提示 `note`。品牌按 `sortKey` 排序，入口按数组顺序显示。构建时[校验目录](web/src/catalog.ts)，按 `icon` 或品牌 ID 选取 Lobe Icons，找不到时使用通用图标。新增入口无需修改渲染代码。
 
-设置服务修订 5 新增 `provider_discover`。仅在用户请求时向目标服务读取模型列表，支持公网 HTTPS 默认端口，不使用重定向或代理。草稿请求使用显式地址和新密钥，已保存的连接按 ID 和修订读取，浏览器不回读原密钥和完整路径。旧版服务、内网地址或不提供列表的套餐可手动输入模型 ID。套餐适用范围需按厂商说明核对。
+### 自建反向代理和企业网关
 
-目录、图标键和入口 ID 仅由 Web 消费。能力绑定按本地 LLM 档案精确匹配。一次保存涉及多个对象时逐项提交，失败后提示已完成数量，可继续处理未完成项。已有连接换地址时需重新输入密钥或明确清除，已有端点仍保留原协议。
+点击「获取模型列表」时，设置服务在它所在的网络解析地址。支持 HTTP 和 HTTPS、IPv4 和方括号 IPv6、内网域名及自定义端口。OpenAI 兼容入口请填写接口根地址，例如 `http://gateway.example:8000/team/v1`。获取时保留路径前缀、Host 和端口，向 `/team/v1/models` 发请求。HTTPS 使用系统信任的证书，不自动降级。服务不使用环境代理、不跟随重定向。
+
+**HTTP 传输的数据可能未加密。** 经过网络的密钥、对话和附件可能泄露或被篡改。请优先使用 HTTPS。公网及内网 HTTP 连接有密钥时，每次获取可选「取消」「不带密钥获取」或「本次带密钥获取」。选择匿名获取不会清空保存的密钥，也不影响后续对话使用的密钥。内网和回环目标即使不带密钥也需确认。本机指运行设置服务的机器。
+
+浏览器状态的 `discovery_confirmation` 为真时，调用 `provider_discover` 可传 `confirmation: "prompt"`。需要确认时，服务只返回一次性确认值、来源、网络类别和是否携带密钥。确认后原请求带回该值，可用 `anonymous: true` 省略发往网关的认证头。确认两分钟内有效，仅限本次目标、已解析地址、接口格式、凭据和配置修订。草稿使用显式地址和新密钥，既有连接按 ID 和修订读取，浏览器不回读原密钥和完整路径。旧服务沿用原有获取范围，缺少能力或服务未提供列表时可手动输入模型 ID。
+
+目录、图标键和入口 ID 仅由 Web 消费。能力绑定按本地 LLM 档案精确匹配。一次保存涉及多个对象时逐项提交，失败后提示已完成数量，可继续处理未完成项。已有连接换地址时需重新输入密钥或明确清除，已有端点仍保留原协议。如果配置了请求头或查询参数，请在高级管理中一并重新填写或移除 `default_headers` 和 `default_query`。这两项在换址时不能用掩码保留旧值。
 
 在含本项目 Python 运行及测试依赖的 3.15 环境中运行以下检查。使用与原型相同的 Chromium 和主题文件。脚本加载正式 Web 产物，用临时数据库测试实际服务读写，替代宿主传输和厂商响应。
 

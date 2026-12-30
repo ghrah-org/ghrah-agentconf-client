@@ -114,7 +114,9 @@ async def run() -> None:
                     model.invoke, action, arguments, initialize=initialize
                 )
                 return ProviderResult(
-                    {**result.value, "browser_actions": sorted(actions)}, result.reported_effect
+                    {**result.value, "browser_actions": sorted(actions),
+                     "discovery_confirmation": "provider_discover" in actions},
+                    result.reported_effect,
                 )
             return await asyncio.to_thread(model.invoke, action, arguments)
 

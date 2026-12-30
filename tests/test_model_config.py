@@ -373,3 +373,32 @@ def test_llm_directory_filters_format_without_hiding_management_records(tmp_path
         row["name"] for row in invoke(config, "model_endpoint_names", api_formats=formats)["items"]
     ] == ["chat"]
     assert {row["name"] for row in invoke(config, "endpoint_list")["items"]} == {"chat", "ollama"}
+
+
+@pytest.mark.parametrize("field", ["default_headers", "default_query"])
+@pytest.mark.parametrize("key", [None, "new-key"])
+def test_change_destination_requires_fresh_request_options(tmp_path, field, key):
+    path = tmp_path / "model.db"
+    config = ModelConfig(path)
+    options = {field: {"token": CANARY}, "timeout": 5}
+    row = invoke(config, "provider_create", config=dict(
+        name="代理", provider_type="custom", base_url="https://old.invalid/v1",
+        api_key="old-key", connection_options=options,
+    ))
+    identity = dict(id=row["id"], expected_revision=1)
+    destination = dict(base_url="https://new.invalid/v1", api_key=key)
+    for extra in ({}, {"connection_options": row["connection_options"]},
+                  {"connection_options": {field: {"token": "**********"}, "timeout": 6}}):
+        with pytest.raises(ProviderFault) as failure:
+            invoke(config, "provider_update", **identity, config=destination | extra)
+        assert failure.value.code == "INVALID_ARGUMENT"
+        assert invoke(config, "provider_get", id=row["id"]) == row
+    fresh = {"timeout": 5}
+    if key:
+        fresh[field] = {"token": "new-token"}
+    invoke(config, "provider_update", **identity, config=destination | {"connection_options": fresh})
+    with AgentsConfig(path, read_only=True) as client:
+        saved = client.get_provider_by_id(row["id"])
+        assert saved.connection_options.get_secret_value() == fresh
+        assert saved.base_url.get_secret_value() == destination["base_url"]
+        assert (saved.api_key.get_secret_value() if saved.api_key else None) == key

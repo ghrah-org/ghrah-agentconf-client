@@ -191,9 +191,13 @@ section { padding: 0 var(--ghrah-ui-space-4) var(--ghrah-ui-space-4); overflow: 
 .list .model + .model { border-top: var(--line) }
 input[type=checkbox] { accent-color: var(--ghrah-ui-color-accent); width: 1rem; height: 1rem; flex: none; margin: 0; cursor: pointer }
 footer { border-top: var(--line); padding: var(--ghrah-ui-space-3) var(--ghrah-ui-space-4); gap: var(--ghrah-ui-space-2) }
+.gateway { display: grid; gap: var(--ghrah-ui-space-3); overflow-wrap: anywhere }
+.gateway [role=alert], .editor [role=note] { color: var(--ghrah-ui-color-danger) }
+footer.consent { flex-wrap: wrap; justify-content: flex-end }
 .cancel { margin-inline-start: auto }
 footer button:not(.remove) { min-width: 4rem }
 @media (max-width: 36rem) {
+  footer.consent button { width: 100% }
   .options button > svg { display: none }
   .options button { font-size: var(--ghrah-ui-font-size-secondary); padding: var(--ghrah-ui-space-text-3) }
   .list .model { display: grid; grid-template-columns: auto 1fr; gap: var(--ghrah-ui-space-text-3) var(--ghrah-ui-space-text-5) }

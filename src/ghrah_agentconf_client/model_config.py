@@ -30,6 +30,7 @@ from pydantic import ValidationError
 
 from .config_requests import changed_fields, page, read_revision, read_text
 from .discovery import Discovery
+from .discovery_targets import Confirmations
 from .mcp_config import MCP_ACTIONS, McpConfig, mcp_provider_fields
 from .views import (
     endpoint_name_view,
@@ -96,6 +97,7 @@ class ModelConfig:
     def __init__(self, path: Path | None) -> None:
         self._path = (path or Path(AgentsConfig.DEFAULT_DB_PATH)).expanduser().resolve()
         self._lock = Lock()
+        self._confirmations = Confirmations()
         mcp = McpConfig()
         handlers = {
             action: getattr(mcp if action in MCP_ACTIONS else self, action) for action in ACTIONS
@@ -163,7 +165,7 @@ class ModelConfig:
                 "STORAGE_UNAVAILABLE", "Agentconf 配置库不可用", effect=effect
             ) from None
         if isinstance(result, Discovery):
-            result = result.fetch()
+            result = result.fetch(self._confirmations)
         if isinstance(result, ProviderResult):
             return result
         return ProviderResult(result, "EFFECT_OCCURRED" if may_write else "NO_EFFECT")
@@ -250,6 +252,8 @@ class ModelConfig:
         expected_revision: int | None = None,
         base_url: str | None = None,
         api_key: str | None = None,
+        confirmation: str | None = None,
+        anonymous: bool = False,
     ) -> Discovery:
         """草稿用显式地址与新密钥，已有连接按修订取快照。禁止将旧密钥转送新地址。"""
         if id is not None:
@@ -265,7 +269,14 @@ class ModelConfig:
             raise ValueError("缺少供应商")
         if api_key is not None and (not isinstance(api_key, str) or contains_mask(api_key)):
             raise ValueError("无效密钥")
-        return Discovery(read_text(base_url), api_key or "", read_text(api_format))
+        if confirmation is not None:
+            read_text(confirmation)
+        if type(anonymous) is not bool:
+            raise ValueError("匿名选择无效")
+        return Discovery(
+            read_text(base_url), api_key or "", read_text(api_format),
+            (id, expected_revision), confirmation, anonymous,
+        )
 
     def endpoint_list(
         self,

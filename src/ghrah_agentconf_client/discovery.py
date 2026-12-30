@@ -3,7 +3,6 @@
 """按用户指令读取兼容接口的模型标识，不向浏览器转交上游响应。"""
 
 import http.client
-import ipaddress
 import json
 import re
 import socket
@@ -12,16 +11,12 @@ import time
 from dataclasses import dataclass
 from urllib.parse import urlencode, urlsplit
 
-from ghrah_kernel.provider import ProviderFault
+from .discovery_targets import Confirmations, Target, fault as _fault
 
 OPENAI = ("openai.chat_completions", "openai.responses")
 ANTHROPIC = "anthropic.messages"
 GEMINI = "google.generate_content"
 MAX_RESPONSE = 4 * 1024 * 1024
-
-
-def _fault(code: str = "DISCOVERY_FAILED") -> ProviderFault:
-    return ProviderFault(code, "无法获取模型列表", effect="NO_EFFECT")
 
 
 def _remaining(deadline: float) -> float:
@@ -31,26 +26,30 @@ def _remaining(deadline: float) -> float:
     return remaining
 
 
-def _read(host: str, path: str, headers: dict[str, str], deadline: float) -> dict:
-    # 只连接已检查的公网地址，TLS 仍使用原主机名校验证书。不使用代理或跟随重定向。
-    addresses = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
-    targets = [ipaddress.ip_address(addr[4][0]) for addr in addresses]
-    if not targets or any(not ip.is_global or ip.is_multicast for ip in targets):
-        raise _fault("DISCOVERY_ADDRESS")
-    context = ssl.create_default_context()
-    conn = http.client.HTTPSConnection(host, context=context, timeout=_remaining(deadline))
+def _read(target: Target, path: str, headers: dict[str, str], deadline: float) -> dict:
+    # 直接使用已检查的 IP，保留原主机和端口，不走代理或跟随重定向。
+    context = ssl.create_default_context() if target.scheme == "https" else None
+    if context:
+        conn = http.client.HTTPSConnection(
+            target.host, target.port, context=context, timeout=_remaining(deadline)
+        )
+    else:
+        conn = http.client.HTTPConnection(target.host, target.port, timeout=_remaining(deadline))
     try:
-        for ip in sorted(targets, key=lambda addr: addr.version):
+        for ip in target.addresses:
             try:
-                sock = socket.create_connection((str(ip), 443), _remaining(deadline))
+                conn.sock = socket.create_connection((ip, target.port), _remaining(deadline))
                 break
+            except TimeoutError:
+                if ip == target.addresses[-1]:
+                    raise
             except OSError:
                 continue
         else:
             raise _fault()
-        with sock:
-            sock.settimeout(_remaining(deadline))
-            conn.sock = context.wrap_socket(sock, server_hostname=host)
+        conn.sock.settimeout(_remaining(deadline))
+        if context:
+            conn.sock = context.wrap_socket(conn.sock, server_hostname=target.host)
         conn.request("GET", path, headers=headers)
         with conn.getresponse() as response:
             if response.status in (401, 403):
@@ -77,50 +76,55 @@ class Discovery:
     base_url: str
     api_key: str
     api_format: str
+    source: tuple[str | None, int | None] = (None, None)
+    confirmation: str | None = None
+    anonymous: bool = False
 
-    def fetch(self) -> dict:
-        """限定访问范围、分页与返回大小，只交付模型标识。"""
+    def fetch(self, confirmations: Confirmations | None = None) -> dict:
+        """检查本次访问范围，返回待确认来源或有限的模型列表。"""
         try:
-            return self._fetch()
+            return self._fetch(confirmations or Confirmations())
+        except ssl.SSLCertVerificationError:
+            raise _fault("DISCOVERY_CERTIFICATE") from None
+        except TimeoutError:
+            raise _fault("DISCOVERY_TIMEOUT") from None
         except (OSError, ValueError, TypeError, http.client.HTTPException, RecursionError):
             raise _fault() from None
 
-    def _fetch(self) -> dict:
-        url = urlsplit(self.base_url)
-        if (
-            url.scheme != "https" or not url.hostname or url.username is not None
-            or url.port not in (None, 443) or url.query or url.fragment
-            or not re.fullmatch(r"[a-zA-Z0-9.-]+", url.hostname)
-            or not re.fullmatch(r"[/a-zA-Z0-9._~-]*", url.path)
-            or ".." in url.path.split("/")
-        ):
-            raise _fault("DISCOVERY_ADDRESS")
+    def _fetch(self, confirmations: Confirmations) -> dict:
         if self.api_format not in (*OPENAI, ANTHROPIC, GEMINI):
             raise _fault("INVALID_ARGUMENT")
         if self.api_key and not re.fullmatch(r"[!-~]+", self.api_key):
             raise _fault("INVALID_ARGUMENT")
+        deadline = time.monotonic() + 8
+        target = confirmations.prepare(
+            self.base_url, self.api_format, self.api_key, self.source, self.confirmation, self.anonymous
+        )
+        if isinstance(target, dict):
+            return target
+        key = "" if self.anonymous else self.api_key
         headers = {"Accept": "application/json"}
+        url = urlsplit(self.base_url)
         path = url.path.rstrip("/")
         if self.api_format == ANTHROPIC:
             headers["anthropic-version"] = "2023-06-01"
             if not path.endswith("/v1"):
                 path += "/v1"
-            if self.api_key:
-                headers["x-api-key"] = self.api_key
+            if key:
+                headers["x-api-key"] = key
         elif self.api_format == GEMINI:
-            if self.api_key:
-                headers["x-goog-api-key"] = self.api_key
-        elif self.api_key:
-            headers["Authorization"] = "Bearer " + self.api_key
+            if key:
+                headers["x-goog-api-key"] = key
+        elif key:
+            headers["Authorization"] = "Bearer " + key
         path += "/models"
-        deadline = time.monotonic() + 8
         seen = set()
         models = []
         remaining = 34000
         query = ""
         limited = False
         for _ in range(8):
-            data = _read(url.hostname, path + query, headers, deadline)
+            data = _read(target, path + query, headers, deadline)
             if not isinstance(data, dict):
                 raise _fault()
             google = self.api_format == GEMINI

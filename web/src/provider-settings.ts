@@ -9,9 +9,12 @@ import { entryLabel, formats, providers, type Format, type Preset, type ServiceE
 import { icon, logo } from "./art.ts";
 import { button, picker, tool } from "./provider-controls.ts";
 import { availableModels, badges, brand, match, modelList, suggestedFormat, uniqueName, type Choice } from "./provider-models.ts";
-import { changes, providerDraft } from "./forms.ts";
+import { changes, httpWarning, providerDraft } from "./forms.ts";
 
-type Screen = "picker" | "editor" | "discard" | "remove" | "replace" | "apply";
+type Screen = "picker" | "editor" | "discard" | "remove" | "replace" | "apply" | "confirm";
+interface Confirmation {
+  confirmation: string; origin: string; scope: "public" | "private" | "loopback"; has_key: boolean;
+}
 interface Discovery { models: string[]; limited: boolean }
 
 export default defineComponent({
@@ -28,6 +31,8 @@ export default defineComponent({
     const records = ref<Provider[]>([]);
     const endpoints = ref<Endpoint[]>([]);
     const available = ref(false);
+    const approval = ref<Confirmation>();
+    let supportsConfirmation = false;
     const loading = ref(true);
     const failure = ref("");
     const notice = ref("");
@@ -75,7 +80,8 @@ export default defineComponent({
       loading.value = true;
       failure.value = "";
       try {
-        const status = await api.call<{ browser_actions?: string[] }>("status", {}, signal);
+        const status = await api.call<{ browser_actions?: string[]; discovery_confirmation?: boolean }>("status", {}, signal);
+        supportsConfirmation = status.discovery_confirmation === true;
         available.value = !!status.browser_actions?.includes("provider_discover");
         const [rows, models] = await Promise.all([
           api.all<Provider>("provider-list", {}, signal), api.all<Endpoint>("endpoint-list", {}, signal),
@@ -115,6 +121,7 @@ export default defineComponent({
     });
     const linked = (id: string) => endpoints.value.filter(e => e.provider_id === id);
     function show(view: Screen) {
+      if (view !== "confirm") approval.value = undefined;
       screen.value = view;
       void nextTick(() => {
         if (!dialog.value?.open) dialog.value?.showModal();
@@ -127,6 +134,7 @@ export default defineComponent({
     }
     function reset() {
       stopLookup();
+      approval.value = undefined;
       initial.value = "";
       draft.value = providerDraft();
       current.value = preset.value = replacement.value = undefined;
@@ -244,8 +252,10 @@ export default defineComponent({
         if (s !== signal && !s.aborted) hint.value = "能力档案暂不可用，仍可手动选择模型。";
       }
     }
-    async function discover() {
+    async function discover(anonymous = false) {
       if (discovering.value || !validDestination()) return;
+      const approved = approval.value;
+      if (approved) show("editor");
       lookup = new AbortController();
       const s = lookup.signal;
       const value = draft.value;
@@ -258,9 +268,16 @@ export default defineComponent({
             { id: saved!.id, expected_revision: saved!.revision }),
           ...(value.clear || value.api_key ? { api_key: value.clear ? "" : value.api_key } : {}),
           api_format: format.value,
+          ...(approved ? { confirmation: approved.confirmation, anonymous } :
+            supportsConfirmation ? { confirmation: "prompt" } : {}),
         };
-        const result = await api.call<Discovery>("provider-discover", request, s);
+        const result = await api.call<Discovery | Confirmation>("provider-discover", request, s);
         if (s.aborted) return;
+        if ("confirmation" in result) {
+          approval.value = result;
+          show("confirm");
+          return;
+        }
         await loadProfiles(s);
         if (s.aborted) return;
         choices.value = availableModels(choices.value, result.models, value.provider_type, profiles.value);
@@ -320,10 +337,17 @@ export default defineComponent({
         show("apply");
         return;
       }
+      let config;
+      try {
+        config = changes(value, existing ? providerDraft(existing) : null, !existing);
+      } catch (failure) {
+        error.value = (failure as Error).message;
+        show("editor");
+        return;
+      }
       pending.value = true;
       let written = 0;
       try {
-        const config = changes(value, existing ? providerDraft(existing) : null, !existing);
         let row: Provider;
         if (!existing) {
           row = await api.call<Provider>("provider-create", { config }, signal);
@@ -440,6 +464,7 @@ export default defineComponent({
           h("span", (saved ? "新增模型 · " : "") + formats[format.value]),
         ]),
         entry.value?.note && h("p", { class: "entry-note" }, entry.value.note),
+        httpWarning(value, saved),
         field("密钥", "api_key", saved?.api_key_configured ?
           (value.base_url ? "地址已更换，请重新输入" : "已配置，留空保留") : "API Key"),
         saved?.api_key_configured && h("label", { class: "clear" }, [
@@ -457,7 +482,7 @@ export default defineComponent({
           h("div", { class: "between" }, [
             h("h3", "模型列表"),
             available.value && button(discovering.value ? "正在获取…" : choices.value.length ? "重新获取" : "获取模型列表",
-              discover, "fetch", "primary", discovering.value),
+              () => discover(), "fetch", "primary", discovering.value),
           ]),
           !available.value && h("p", "当前服务未开放自动获取，可以手动添加模型。"),
           !choices.value.length && h("p", "可以先保存供应商，稍后添加模型。"),
@@ -479,7 +504,8 @@ export default defineComponent({
       const view = screen.value;
       const saved = current.value;
       const cancel = () => requestClose();
-      const titles = { picker: "添加模型供应商", editor: saved ? "管理模型供应商" : "配置模型供应商",
+      const prompt = approval.value;
+      const titles = { confirm: "确认获取模型列表", picker: "添加模型供应商", editor: saved ? "管理模型供应商" : "配置模型供应商",
         replace: "切换服务入口？", discard: "放弃未保存的更改？", remove: "移除供应商？", apply: "确认更改模型配置？" };
       const blocked = saved && linked(saved.id).length > 0;
       return h("dialog", { ref: dialog, "aria-label": titles[view],
@@ -491,17 +517,30 @@ export default defineComponent({
           h("h2", { tabindex: -1 }, titles[view]), tool("关闭", cancel, "close"),
         ]),
         view === "picker" ? picker(add) : view === "editor" ? editor() : h("section", [
+          view === "confirm" && prompt && h("div", { class: "gateway" }, [
+            h("code", prompt.origin),
+            prompt.scope === "loopback" && h("p", "此地址指向运行 AgentConf 服务的机器，可能与当前设备不同。"),
+            prompt.scope === "private" && h("p", "此地址指向内网。请确认这是你信任的模型网关。"),
+            prompt.origin.startsWith("http:") && h("p", { role: "alert" },
+              "此连接使用 HTTP，传输的数据可能未加密。第三方可能读取或篡改请求和响应。" +
+              (prompt.has_key ? "发送的 API 密钥也可能泄露。" : "") + "建议使用 HTTPS。"),
+            h("p", prompt.has_key ? "仅在信任此服务和网络时发送密钥。本次选择不会更改保存的密钥。" : "本次请求不携带密钥。"),
+          ]),
           view === "replace" && h("p", "切换到「" + entryLabel(replacement.value!) + "」将替换地址和协议，清空输入的密钥与本次模型选择。"),
           view === "discard" && h("p", "未保存的密钥和模型选择将被清空。"),
           view === "remove" && h("p", blocked ? "仍有端点引用此供应商，请先移除或迁移这些端点。" : "将移除「" + saved?.name + "」及其连接密钥。"),
+          view === "apply" && httpWarning(draft.value, saved),
           view === "apply" && !!draft.value.base_url && h("p", "此连接上的已有端点将共用新地址，原接口格式保持不变。"),
           view === "apply" && !!removals.value.length && h("p", "将删除以下端点，引用它们的项目可能无法继续使用：" +
             removals.value.map(e => e.name).join("、")),
         ]),
         view === "editor" && error.value && h("p", { role: "alert", class: "save-error" }, error.value),
-        view !== "picker" && h("footer", [
+        view !== "picker" && h("footer", { class: { consent: !!prompt } }, [
           view === "editor" && saved && button("移除", () => { stopLookup(); show("remove"); }, "trash", "remove", pending.value),
           button(view === "discard" ? "继续编辑" : "取消", cancel, undefined, "cancel", pending.value),
+          prompt?.has_key && button("不带密钥获取", () => discover(true), undefined, "primary"),
+          prompt && button(prompt.has_key ? "本次带密钥获取" : "确认获取", () => discover(),
+            undefined, prompt.has_key ? "danger" : "primary"),
           view === "discard" && button("放弃更改", () => close(back), undefined, "danger"),
           view === "replace" && button("确认切换", () => { applyEntry(replacement.value!); show("editor"); }, undefined, "primary"),
           view === "remove" && !blocked && button("确认移除", remove, undefined, "danger", pending.value),

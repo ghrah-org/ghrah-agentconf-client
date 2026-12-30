@@ -81,7 +81,13 @@ export function errorCode(failure: unknown) {
 export function explain(failure: unknown) {
   switch (errorCode(failure)) {
     case "DISCOVERY_AUTH": return "供应商拒绝了请求，请核对服务入口、密钥和账号权限。";
-    case "DISCOVERY_ADDRESS": return "自动获取需要公网 HTTPS 地址和默认端口，其他地址可手动添加模型。";
+    case "DISCOVERY_ADDRESS": return "请核对 HTTP 或 HTTPS 地址、端口和路径。旧版服务仅支持公网 HTTPS 默认端口。";
+    case "DISCOVERY_BLOCKED": return "地址包含特殊用途 IP 或同时指向不同网络，已停止访问。";
+    case "DISCOVERY_TIMEOUT": return "获取模型列表超时，请检查服务和网络连接。";
+    case "DISCOVERY_DNS": return "无法解析服务地址，请检查域名和网络连接。";
+    case "DISCOVERY_CERTIFICATE": return "无法验证服务证书，请检查域名及服务所在环境的受信任证书。";
+    case "DISCOVERY_CONFIRMATION": return "该地址需要本次访问确认，请更新设置页或手动添加模型。";
+    case "DISCOVERY_EXPIRED": return "确认已失效，请重新获取模型列表。";
     case "DISCOVERY_FAILED": return "无法读取模型列表。请检查网络与接口格式，或手动添加模型。";
     case "MIGRATION_REQUIRED": return "这个库需要先用 agentconf migrate prepare/apply 迁移，之后才能编辑。";
     case "REVISION_CONFLICT": return "记录已经变化。请重新读取当前配置后再试。";
