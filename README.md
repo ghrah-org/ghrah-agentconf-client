@@ -11,11 +11,11 @@
 
 ## 离线构建
 
-在 Linux x86_64 上准备 Python 3.15.2、uv、Node 26、pnpm 12、mei 和 Bubblewrap。将 `python3.15` 与 `mei` 加入 PATH。提前缓存 [Python 构建工具](uv-build-constraints.txt)、[测试依赖](tools/tests-linux-x86_64.txt)和 [Web 依赖](web/pnpm-lock.yaml)。在干净检出中任选一份配方运行，输出目录须尚未创建。
+在 Linux x86_64 上准备 Python 3.15.2、uv、Node 26、pnpm 12、mei、MXC 1.3.0 的 `lxc-exec` 和 Bubblewrap。将 `python3.15`、`mei` 和 `lxc-exec` 加入 PATH。提前缓存 [Python 构建工具](uv-build-constraints.txt)、[测试依赖](tools/tests-linux-x86_64.txt)和 [Web 依赖](web/pnpm-lock.yaml)。在干净检出中任选一份配方运行，输出目录须尚未创建。
 
 ```sh
-mei recipe build . --out dist/service
-mei recipe build web --out dist/web
+mei recipe build . --target linux-x86_64 --out dist/service
+mei recipe build web --target linux-x86_64 --out dist/web
 ```
 
 交付时将 `KERNEL` 和 `OBSERVER` 分别指向包含 [指定 SDK 归档](tools/inputs.json) 的目录，`WHEELS` 指向 [运行依赖](tools/runtime-linux-x86_64.txt) 对应的 wheel 目录。使用全新虚拟环境核对无界面导入，再加入发布客户端，从安装后的 wheel 运行测试。
