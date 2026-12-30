@@ -1,4 +1,5 @@
-import type { ObserverHost, ObserverSettingsPageScope } from "@ghrah/observer-web/host";
+import { capture, restore, restored, type RecoveryScope } from "./recovery.ts";
+import type { ObserverHost } from "@ghrah/observer-web/host";
 import type { PropType } from "vue";
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import type { JsonObject } from "./client.ts";
@@ -45,7 +46,7 @@ export default defineComponent({
   inheritAttrs: false,
   props: {
     host: { type: Object as PropType<ObserverHost>, required: true },
-    scope: { type: Object as PropType<ObserverSettingsPageScope>, required: true },
+    scope: { type: Object as PropType<RecoveryScope>, required: true },
     suspended: Boolean,
   },
   setup(props) {
@@ -81,12 +82,12 @@ export default defineComponent({
     });
     let opener: HTMLElement | null = null;
 
-    watch(dirty, (value) => props.scope.setDirty(value), { flush: "sync" });
-    watch(pending, (value) => props.scope.setPending(value), { flush: "sync" });
+    watch([dirty, draft], () => {
+      if (!lifetime.signal.aborted && !props.scope.resume) capture(props.scope, dirty.value, "mcp", draft.value, record.value);
+    }, { flush: "sync", deep: true });
+    watch(pending, (value) => !lifetime.signal.aborted && props.scope.setPending(value), { flush: "sync" });
     onBeforeUnmount(() => {
       lifetime.abort();
-      props.scope.setDirty(false);
-      props.scope.setPending(false);
     });
 
     watch([tab, refresh], async ([section], _, onCleanup) => {
@@ -135,6 +136,7 @@ export default defineComponent({
         await action(lifetime.signal);
       } catch (failure) {
         if (lifetime.signal.aborted) return;
+        if (props.scope.resume) return props.scope.unavailable?.();
         error.value = explain(failure);
         if (record.value && errorCode(failure) === "REVISION_CONFLICT") {
           conflicted.value = true;
@@ -152,8 +154,15 @@ export default defineComponent({
       const value = tab.value === "mcp-provider"
         ? providerDraft(row && "vendor" in row ? row : undefined)
         : serverDraft(row && "transport" in row ? row : undefined);
+      const originalValue = { ...value };
+      const recovery = props.scope.resume;
+      if (recovery) {
+        if (!restore(recovery, row, value)) return props.scope.unavailable?.();
+        notice.value = restored;
+        props.scope.resume = undefined;
+      }
       record.value = row;
-      original.value = { ...value };
+      original.value = originalValue;
       draft.value = value;
       conflicted.value = false;
       latest.value = null;
@@ -164,6 +173,12 @@ export default defineComponent({
       references.value = null;
       const items = await api.all<Reference>("mcp-provider-references", { id }, signal);
       if (!signal.aborted) references.value = items.sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    const saved = props.scope.resume;
+    if (saved) {
+      tab.value = saved.kind as Tab;
+      open(saved.target?.id);
     }
 
     function open(id?: string) {

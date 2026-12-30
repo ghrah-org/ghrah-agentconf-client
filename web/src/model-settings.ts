@@ -1,4 +1,5 @@
-import type { ObserverHost, ObserverSettingsPageScope } from "@ghrah/observer-web/host";
+import { capture, restore, restored, type RecoveryScope } from "./recovery.ts";
+import type { ObserverHost } from "@ghrah/observer-web/host";
 import type { PropType } from "vue";
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { bindingView, profileView, resultView } from "./capabilities.ts";
@@ -21,7 +22,7 @@ export default defineComponent({
   inheritAttrs: false,
   props: {
     host: { type: Object as PropType<ObserverHost>, required: true },
-    scope: { type: Object as PropType<ObserverSettingsPageScope>, required: true },
+    scope: { type: Object as PropType<RecoveryScope>, required: true },
     suspended: Boolean,
   },
   setup(props) {
@@ -62,12 +63,12 @@ export default defineComponent({
     const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(original.value));
     let opener: HTMLElement | null = null;
 
-    watch(dirty, (value) => props.scope.setDirty(value), { flush: "sync" });
-    watch(pending, (value) => props.scope.setPending(value), { flush: "sync" });
+    watch([dirty, draft], () => {
+      if (!lifetime.signal.aborted && !props.scope.resume) capture(props.scope, dirty.value, "advanced", draft.value, record.value);
+    }, { flush: "sync", deep: true });
+    watch(pending, (value) => !lifetime.signal.aborted && props.scope.setPending(value), { flush: "sync" });
     onBeforeUnmount(() => {
       lifetime.abort();
-      props.scope.setDirty(false);
-      props.scope.setPending(false);
     });
 
     watch([tab, modelType, query, refresh], async ([section, type, needle], _, onCleanup) => {
@@ -133,6 +134,7 @@ export default defineComponent({
         await action(lifetime.signal);
       } catch (failure) {
         if (lifetime.signal.aborted) return;
+        if (props.scope.resume) return props.scope.unavailable?.();
         error.value = explain(failure);
         if (record.value && errorCode(failure) === "REVISION_CONFLICT") {
           conflict.reset(true);
@@ -146,9 +148,16 @@ export default defineComponent({
     }
 
     function setDraft(value: Draft, row: RecordRow | null, edited = value) {
+      const recovery = props.scope.resume;
+      if (recovery) {
+        edited = { ...value };
+        if (!restore(recovery, row, edited)) return props.scope.unavailable?.();
+        notice.value = restored;
+        props.scope.resume = undefined;
+      }
+      record.value = row;
       original.value = { ...value };
       draft.value = edited;
-      record.value = row;
     }
 
     async function readReferences(row: Provider, signal: AbortSignal) {
@@ -190,6 +199,12 @@ export default defineComponent({
       if (confirm.value) confirm.value = null;
       else if (dirty.value) confirm.value = "discard";
       else close();
+    }
+
+    const saved = props.scope.resume;
+    if (saved) {
+      tab.value = saved.kind as Tab;
+      open(saved.target?.id);
     }
 
     function open(key?: string) {

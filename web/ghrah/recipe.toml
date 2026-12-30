@@ -27,7 +27,7 @@ to = "web/agentconf/connections.js"
 
 [packages.agentconf-settings-web]
 version = "0.3.0-alpha.0"
-revision = 5
+revision = 8
 summary = "模型连接设置界面"
 license = "Apache-2.0"
 maintainers = ["ghrah"]

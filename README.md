@@ -5,9 +5,15 @@
 | 制品 | 内容 | 使用条件 |
 | --- | --- | --- |
 | `ghrah-agentconf-client` | Python 服务、[服务声明](services/agentconf-client.toml)、Observer 发布客户端 wheel | 0.3.0-alpha.0 修订 5，安装依赖为 Kernel 0.1.0-alpha.0 最低修订 4 |
-| `agentconf-settings-web` | 导出 `agentconf/connections.js`，在 `agentconf.connections` 登记 | 0.3.0-alpha.0 修订 5。组合将资源绑定到服务，提供 Observer 宿主、Vue 和路由授权 |
+| `agentconf-settings-web` | 导出 `agentconf/connections.js`，在 `agentconf.connections` 登记 | 0.3.0-alpha.0 修订 8。组合将资源绑定到服务，提供 Observer 宿主、Vue 和路由授权 |
 
 独立 Python wheel 的 `observer` 可选依赖只在受管登记时使用。桌面服务包随附一份原始客户端 wheel，组合无需另装系统包。同一安装代只能有一个成员提供该 Python 包。服务本身继续使用 `/scheme/agentconf/default` 和 `ghrah.agentconf/v1`，浏览器只进入获准的 `/browser` 动作。
+
+## 编辑恢复
+
+设置页可通过宿主作用域的可选 `getDraft` 和 `setDraft` 在同一桌面内恢复编辑。恢复已有记录时，重新读取对应类型、对象编号和数据修订。记录修改、删除或暂时不可读时，页面保留未保存状态并提供重试、放弃两个选项。新建供应商恢复原接口格式。请重新选择服务入口或填写地址，再核对并提交。旧宿主仍可使用原来的编辑保护。
+
+[草稿字段](web/src/recovery.ts)仅包括供应商名称及类型、目录支持的新增模型接口格式和匹配的入口编号、模型端点名称及模型属性、MCP 供应商名称及厂商、MCP 服务名称及超时值。每个文本字段最多 512 个字符。密钥、地址、连接选项、命令、环境变量、认证配置、模型勾选和删除意图不交给宿主。恢复不会自动保存、获取远程模型或重发上次操作。若只编辑了不支持恢复的内容，重启后需重新输入。
 
 ## 离线构建
 
@@ -41,6 +47,7 @@ python3.15 -I -B tools/deliver.py --kernel "$KERNEL" --observer "$OBSERVER" \
 在含本项目 Python 运行及测试依赖的 3.15 环境中运行以下检查。使用与原型相同的 Chromium 和主题文件。脚本加载正式 Web 产物，用临时数据库测试实际服务读写，替代宿主传输和厂商响应。
 
 ```sh
+node --test web/tests/*.test.ts
 AGENTCONF_TEST_PYTHON="$(command -v python3.15)" pnpm --dir web run test:settings
 ```
 

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 chenxya <chenxya@ghrah.org>
 // SPDX-License-Identifier: Apache-2.0
-import type { ObserverHost, ObserverSettingsPageScope } from "@ghrah/observer-web/host";
+import { capture, restore, restored, type RecoveryScope } from "./recovery.ts";
+import type { ObserverHost } from "@ghrah/observer-web/host";
 import type { PropType } from "vue";
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { configApi, explain, type Endpoint, type Profile, type Provider } from "./client.ts";
@@ -17,7 +18,7 @@ export default defineComponent({
   inheritAttrs: false,
   props: {
     host: { type: Object as PropType<ObserverHost>, required: true },
-    scope: { type: Object as PropType<ObserverSettingsPageScope>, required: true },
+    scope: { type: Object as PropType<RecoveryScope>, required: true },
     suspended: Boolean,
   },
   setup(props) {
@@ -34,11 +35,11 @@ export default defineComponent({
     const screen = ref<Screen>("picker");
     const current = ref<Provider>();
     const preset = ref<Preset>();
+    const draft = ref(providerDraft());
     const entryId = ref("");
-    const entry = computed(() => preset.value?.entries.find(e => e.id === entryId.value));
+    const entry = computed(() => draft.value.base_url ? preset.value?.entries.find(e => e.id === entryId.value) : undefined);
     const replacement = ref<ServiceEntry>();
     const expanded = ref(false);
-    const draft = ref(providerDraft());
     const initial = ref("");
     const format = ref<Format>("openai.chat_completions");
     const choices = ref<Choice[]>([]);
@@ -58,13 +59,16 @@ export default defineComponent({
     const remembered = new Map<string, { revision: number; format: Format }>();
     let back = false;
 
-    watch(dirty, value => props.scope.setDirty(value), { flush: "sync" });
-    watch(pending, value => props.scope.setPending(value), { flush: "sync" });
+    function rememberDraft() {
+      if (signal.aborted || props.scope.resume) return;
+      capture(props.scope, dirty.value, "simple", draft.value, current.value,
+        { format: format.value, entryId: entryId.value });
+    }
+    watch([dirty, draft, format, entryId], rememberDraft, { flush: "sync", deep: true });
+    watch(pending, value => !lifetime.signal.aborted && props.scope.setPending(value), { flush: "sync" });
     onBeforeUnmount(() => {
       lifetime.abort();
       lookup?.abort();
-      props.scope.setDirty(false);
-      props.scope.setPending(false);
     });
 
     async function refresh() {
@@ -87,7 +91,28 @@ export default defineComponent({
         loading.value = false;
       }
     }
-    onMounted(refresh);
+    onMounted(async () => {
+      await refresh();
+      const saved = props.scope.resume;
+      if (!saved || signal.aborted) return;
+      if (failure.value) return props.scope.unavailable?.();
+      if (saved.target) {
+        const row = records.value.find(r => r.id === saved.target?.id);
+        if (!row) return props.scope.unavailable?.();
+        await edit(row, true, true);
+      } else {
+        add();
+        restore(saved, null, draft.value);
+        preset.value = providers.find(p => p.providerType === draft.value.provider_type);
+        const previous = preset.value?.entries.find(e => e.id === saved.selection?.entryId);
+        format.value = saved.selection?.format ?? preset.value?.entries.find(e => e.id === preset.value?.defaultEntryId)?.apiFormat ?? format.value;
+        entryId.value = previous?.id ?? "";
+        hint.value = restored + (previous ? " 请重新选择上次的入口「" + entryLabel(previous) + "」。" : "");
+        props.scope.resume = undefined;
+        rememberDraft();
+        props.scope.setPending(false);
+      }
+    });
     const linked = (id: string) => endpoints.value.filter(e => e.provider_id === id);
     function show(view: Screen) {
       screen.value = view;
@@ -139,7 +164,7 @@ export default defineComponent({
     }
     function choose(select: HTMLSelectElement) {
       const next = preset.value?.entries.find(e => e.id === select.value);
-      select.value = entryId.value;
+      select.value = entry.value?.id ?? "";
       if (!next) { error.value = "请重新选择有效入口。"; return; }
       if (draft.value.api_key || (!entryId.value && draft.value.base_url) || additions.value.length || removals.value.length || manual.value) {
         stopLookup();
@@ -160,9 +185,9 @@ export default defineComponent({
       initial.value = JSON.stringify(draft.value);
       show("editor");
     }
-    async function edit(row: Provider, details: boolean) {
+    async function edit(row: Provider, details: boolean, recovering = false) {
       if (pending.value) return;
-      reset();
+      if (!recovering) reset();
       notice.value = "";
       pending.value = true;
       try {
@@ -171,17 +196,26 @@ export default defineComponent({
         current.value = saved;
         preset.value = brand(saved);
         expanded.value = details;
-        draft.value = providerDraft(saved);
-        initial.value = JSON.stringify(draft.value);
+        const next = providerDraft(saved);
+        const baseline = JSON.stringify(next);
+        const recoveredFormat = recovering ? props.scope.resume?.selection?.format : undefined;
+        if (recovering) {
+          if (!props.scope.resume || !restore(props.scope.resume, saved, next)) return props.scope.unavailable?.();
+          props.scope.resume = undefined;
+          hint.value = restored;
+        }
+        initial.value = baseline;
+        draft.value = next;
         const models = linked(row.id);
         const last = remembered.get(saved.id);
-        format.value = last?.revision === saved.revision ? last.format : suggestedFormat(saved, models);
+        format.value = recoveredFormat ?? (last?.revision === saved.revision ? last.format : suggestedFormat(saved, models));
         choices.value = models.map(endpoint => ({ name: endpoint.model_name, enabled: true, endpoint,
           profile: profiles.value.get(endpoint.capabilities_key ?? "") }));
         show("editor");
         if (!details && !models.length && available.value && saved.revision === row.revision) void discover();
       } catch (e) {
-        if (!signal.aborted) failure.value = explain(e);
+        if (!signal.aborted && recovering) props.scope.unavailable?.();
+        else if (!signal.aborted) failure.value = explain(e);
       } finally {
         pending.value = false;
       }
@@ -383,7 +417,7 @@ export default defineComponent({
         ]),
         source && (source.entries.length > 1 || !entry.value) &&
           h("label", { class: "field entry" }, ["服务入口", h("select", {
-            value: entryId.value, onChange: (e: Event) => choose(e.target as HTMLSelectElement),
+            value: entry.value?.id ?? "", onChange: (e: Event) => choose(e.target as HTMLSelectElement),
           }, [
             !entry.value && h("option", { value: "", disabled: true },
               saved && !value.base_url ? "保留当前地址" : "自定义地址或协议"),
