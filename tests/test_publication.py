@@ -2,6 +2,7 @@
 """从安装后的应用入口核对服务声明、可选发布客户端与受管登记。"""
 
 import asyncio
+import json
 import sys
 import tomllib
 from contextlib import asynccontextmanager
@@ -35,10 +36,20 @@ def test_service_and_resource_contracts():
     recipe = tomllib.loads((ROOT / "web/ghrah/recipe.toml").read_text())
     settings = recipe["packages"]["agentconf-settings-web"]
     assert "requires" not in settings
+    manifest = json.loads((ROOT / "web/src/icons/manifest.json").read_bytes())
+    assert manifest == {"schema": 1, "icons": {view["module"]: "connections.svg"}}
     assert settings["files"] == [
-        dict(
-            path="web/agentconf/", export="agentconf", format="web-assets", members=[view["module"]]
-        )
+        {
+            "path": "web/agentconf/",
+            "export": "agentconf",
+            "format": "web-assets",
+            "members": [
+                view["module"],
+                "icons/Fluent-MIT.txt",
+                "icons/connections.svg",
+                "icons/manifest.json",
+            ],
+        }
     ]
 
 

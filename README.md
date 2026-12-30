@@ -5,7 +5,7 @@
 | 制品 | 内容 | 使用条件 |
 | --- | --- | --- |
 | `ghrah-agentconf-client` | Python 服务、[服务声明](services/agentconf-client.toml)、Observer 发布客户端 wheel | 0.3.0-alpha.0 修订 15，安装依赖为 Kernel 0.1.0-alpha.0 最低修订 4 |
-| `agentconf-settings-web` | 导出 `agentconf/connections.js`，在 `agentconf.connections` 登记 | 0.3.0-alpha.0 修订 9。组合将资源绑定到服务，提供 Observer 宿主、Vue 和路由授权 |
+| `agentconf-settings-web` | 导出 `agentconf/connections.js`，在 `agentconf.connections` 登记 | 0.3.0-alpha.0 修订 10，含[随包图标](web/src/icons/manifest.json)。组合将资源绑定到服务，提供 Observer 宿主、Vue 和路由授权 |
 
 独立 Python wheel 的 `observer` 可选依赖只在受管登记时使用。桌面服务包随附一份原始客户端 wheel，组合无需另装系统包。同一安装代只能有一个成员提供该 Python 包。服务本身继续使用 `/scheme/agentconf/default` 和 `ghrah.agentconf/v1`，浏览器只进入获准的 `/browser` 动作。
 
@@ -75,7 +75,7 @@ pnpm --dir web run build:mock
 pnpm --dir web run test:mock
 ```
 
-构建后用浏览器打开 `web/dist/mock.html`，也可用右上角的“载入示例”直接查看卡片。交互检查需要本机已安装 Playwright Chromium。正式配方只交付 `connections.js`，不包含原型和模拟数据。
+构建后用浏览器打开 `web/dist/mock.html`，也可用右上角的“载入示例”直接查看卡片。交互检查需要本机已安装 Playwright Chromium。正式配方交付 `connections.js` 和桌面图标资源，不包含原型和模拟数据。
 
 [模拟模型与能力](web/mock/discovery.ts)单独维护。原型不接收真实密钥，不访问厂商服务，也不向 agentconf 写入数据。入口列表只演示配置方式，实际可用性和套餐限制以厂商说明及账号权限为准。
 
@@ -103,6 +103,8 @@ node web/tests/check-installed.mts "$OLD" "$WEB_ONLY" "$SERVICE" "$COMBINED"
 
 仓内的 [Observer 宿主类型归档](web/src/vendor/ghrah-observer-web-0.2.0.tgz)和[发布客户端 wheel](vendor/ghrah_observer_client-0.1.0-py3-none-any.whl)保留上游 Apache-2.0 许可，版本和摘要见[输入清单](tools/inputs.json)。
 
+应用入口采用 [Fluent UI System Color Icons](https://github.com/microsoft/fluentui-system-icons)。[图标清单与 MIT 许可](web/src/icons/Fluent-MIT.txt)位于包内的 `icons/` 目录。
+
 ## 使用独立发布客户端的开发组合
 
-[开发配方](ghrah/shared-client.toml)只构建服务修订 16，依赖独立的 `ghrah-observer-client` 0.1.0 修订 1，不再随服务携带客户端 wheel。组合另选设置页修订 9。固定挂载使用父应用 `system-settings` 的 `connections` 插槽。旧组合继续使用[原配方](ghrah/recipe.toml)和原交付流程，两套服务归档不能混装。
+[开发配方](ghrah/shared-client.toml)只构建服务修订 16，依赖独立的 `ghrah-observer-client` 0.1.0 修订 1，不再随服务携带客户端 wheel。组合另选设置页修订 10。固定挂载使用父应用 `system-settings` 的 `connections` 插槽。旧组合继续使用[原配方](ghrah/recipe.toml)和原交付流程，两套服务归档不能混装。

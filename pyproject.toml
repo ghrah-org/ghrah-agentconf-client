@@ -4,7 +4,8 @@ version = "0.3.0a0"
 requires-python = "==3.15.*"
 dependencies = ["ghrah-kernel==0.1.0a0", "agentconf>=0.4.0,<0.5", "pydantic>=2.14,<3"]
 license = "Apache-2.0"
-license-files = ["LICENSES/*"]
+# 桌面图标的 MIT 许可随 Web 资源交付。
+license-files = ["LICENSES/Apache-2.0.txt"]
 
 [project.optional-dependencies]
 observer = ["ghrah-observer-client==0.1.0"]

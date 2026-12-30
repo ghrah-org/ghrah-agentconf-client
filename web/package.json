@@ -4,7 +4,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "build": "pnpm typecheck && node build.mts",
+    "build": "pnpm typecheck && node build.mts && node -e \"require('node:fs').cpSync('src/icons','dist/icons',{recursive:true})\"",
     "typecheck": "tsc",
     "build:mock": "tsc -p mock && node mock/build.mts",
     "test:settings": "pnpm run build && node tests/check-settings.mts",
